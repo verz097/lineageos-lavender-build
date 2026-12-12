@@ -1,0 +1,118 @@
+name: Build LineageOS 22.2 for lavender
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+  USE_CCACHE: "1"
+  CCACHE_DIR: /home/runner/.ccache
+  BUILD_DATE: ${{ github.run_id }}
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 355
+    steps:
+      - name: Checkout build config
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache curl erofs-utils flex \
+            g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick \
+            kmod protobuf-compiler python3-protobuf \
+            lib32readline-dev lib32z1-dev libdw-dev libelf-dev libgnutls28-dev \
+            lz4 libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
+            rsync schedtool squashfs-tools xsltproc xxd zip zlib1g-dev
+          df -h / | tail -1
+
+      - name: Install repo tool
+        run: |
+          mkdir -p ~/bin
+          curl -s https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Init and sync sources
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p ~/android && cd ~/android
+          repo init -u https://github.com/LineageOS/android -b lineage-22.2 --depth=1
+          mkdir -p .repo/local_manifests
+          cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
+          repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync
+          df -h / | tail -1
+          du -sh ~/android
+
+      - name: Restore ccache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}
+          restore-keys: |
+            ccache-lavender-22.2-
+
+      - name: Build
+        timeout-minutes: 300
+        run: |
+          cd ~/android
+          ccache -M 9G || true
+          source build/envsetup.sh
+          lunch lineage_lavender-userdebug
+          mka bacon recoveryimage
+          df -h / | tail -1
+
+      - name: Save ccache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}-${{ github.run_id }}
+
+      - name: Prepare outputs
+        run: |
+          cd ~/android/out/target/product/lavender
+          ls -lh lineage-*.zip recovery.img
+          sha256sum lineage-*.zip recovery.img | tee SHA256SUMS.txt
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lineage-22.2-lavender-${{ github.run_id }}
+          path: |
+            ~/android/out/target/product/lavender/lineage-*.zip
+            ~/android/out/target/product/lavender/recovery.img
+            ~/android/out/target/product/lavender/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lavender-22.2-${{ github.run_id }}
+          name: LineageOS 22.2 for Redmi Note 7 (lavender) ${{ github.run_id }}
+          body: |
+            Unofficial LineageOS 22.2 (Android 15) build for Xiaomi Redmi Note 7 (lavender),
+            built with GitHub Actions from pix106 device trees (lineage-22.2-dynamic).
+
+            Flash the zip from a custom recovery. Make a backup first.
+          files: |
+            ~/android/out/target/product/lavender/lineage-*.zip
+            ~/android/out/target/product/lavender/recovery.img
+            ~/android/out/target/product/lavender/SHA256SUMS.txt
