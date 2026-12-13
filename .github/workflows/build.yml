@@ -1,4 +1,4 @@
-name: Build LineageOS 22.2 for lavender
+name: Build LineageOS 24.0 for lavender
 
 on:
   workflow_dispatch:
@@ -53,7 +53,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           mkdir -p ~/android && cd ~/android
-          repo init -u https://github.com/LineageOS/android -b lineage-22.2 --depth=1
+          repo init -u https://github.com/LineageOS/android -b lineage-24.0 --depth=1
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
           repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync
@@ -64,9 +64,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.ccache
-          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}
+          key: ccache-lavender-24.0-${{ hashFiles('.repo/local_manifests/lavender.xml') }}
           restore-keys: |
-            ccache-lavender-22.2-
+            ccache-lavender-24.0-
 
       - name: Build
         timeout-minutes: 300
@@ -83,7 +83,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ~/.ccache
-          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}-${{ github.run_id }}
+          key: ccache-lavender-24.0-${{ hashFiles('.repo/local_manifests/lavender.xml') }}-${{ github.run_id }}
 
       - name: Prepare outputs
         run: |
@@ -94,7 +94,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: lineage-22.2-lavender-${{ github.run_id }}
+          name: lineage-24.0-lavender-${{ github.run_id }}
           path: |
             ~/android/out/target/product/lavender/lineage-*.zip
             ~/android/out/target/product/lavender/recovery.img
@@ -105,11 +105,11 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: lavender-22.2-${{ github.run_id }}
-          name: LineageOS 22.2 for Redmi Note 7 (lavender) ${{ github.run_id }}
+          tag_name: lavender-24.0-${{ github.run_id }}
+          name: LineageOS 24.0 for Redmi Note 7 (lavender) ${{ github.run_id }}
           body: |
-            Unofficial LineageOS 22.2 (Android 15) build for Xiaomi Redmi Note 7 (lavender),
-            built with GitHub Actions from pix106 device trees (lineage-22.2-dynamic).
+            Unofficial LineageOS 24.0 (Android 17) build for Xiaomi Redmi Note 7 (lavender),
+            built with GitHub Actions from pix106 device trees (lineage-24.0-dynamic).
 
             Flash the zip from a custom recovery. Make a backup first.
           files: |
