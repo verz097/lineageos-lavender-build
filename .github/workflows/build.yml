@@ -40,6 +40,7 @@ jobs:
             lib32readline-dev lib32z1-dev libdw-dev libelf-dev libgnutls28-dev \
             lz4 libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush \
             rsync schedtool squashfs-tools xsltproc xxd zip zlib1g-dev
+          echo "=== disk after deps ==="
           df -h / | tail -1
 
       - name: Install repo tool
@@ -50,15 +51,27 @@ jobs:
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
       - name: Init and sync sources
-        working-directory: ${{ runner.temp }}
         run: |
           mkdir -p ~/android && cd ~/android
-          repo init -u https://github.com/LineageOS/android -b lineage-24.0 --depth=1
+          repo init \
+            -u https://github.com/LineageOS/android \
+            -b lineage-24.0 \
+            --depth=1 \
+            -g "default,-notdefault,-device,-emulator,-service" '-g' '!device/generic' '-g' '!device/google' \
+            '-g' '!test/*' '-g' '!cts/*' '-g' '!developers/*' '-g' '!sdk/*' \
+            '-g' '!prebuilts/android-emulator' '-g' '!prebuilts/asuite'
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
-          repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync
+          for try in 1 2 3; do
+            echo "=== sync attempt $try ==="
+            repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast && break
+            df -h / 2>/dev/null | tail -1 || true
+            sleep 20
+          done
+          repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast
           df -h / | tail -1
           du -sh ~/android
+          test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
 
       - name: Restore ccache
         uses: actions/cache/restore@v4
