@@ -2,6 +2,48 @@
 <manifest>
   <remote name="pix106" fetch="https://github.com/pix106" />
 
+  <!-- Trim the stock manifest so a shallow sync fits a free runner (~117 GB).
+       Project names verified against LineageOS/android lineage-24.0
+       default.xml (1067 projects) on 2026-12-15. -->
+  <remove-project name="platform/cts" />
+  <remove-project name="platform/developers/build" />
+  <remove-project name="device/generic/arm64" />
+  <remove-project name="device/generic/armv7-a-neon" />
+  <remove-project name="device/generic/art" />
+  <remove-project name="LineageOS/android_device_generic_car" />
+  <remove-project name="LineageOS/android_device_generic_common" />
+  <remove-project name="LineageOS/android_device_generic_goldfish" />
+  <remove-project name="device/generic/trusty" />
+  <remove-project name="device/generic/x86" />
+  <remove-project name="device/generic/x86_64" />
+  <remove-project name="LineageOS/android_device_google_car" />
+  <remove-project name="LineageOS/android_device_google_atv" />
+  <remove-project name="device/google/contexthub" />
+  <remove-project name="device/google/cuttlefish" />
+  <remove-project name="device/google/cuttlefish_prebuilts" />
+  <remove-project name="device/google/cuttlefish_vmm" />
+  <remove-project name="device/google/sdv" />
+  <remove-project name="device/google/sdv_display_safety" />
+  <remove-project name="device/google/trout" />
+  <remove-project name="platform/prebuilts/android-emulator" />
+  <remove-project name="platform/prebuilts/asuite" />
+  <remove-project name="platform/sdk" />
+  <remove-project name="platform/test/app_compat/csuite" />
+  <remove-project name="platform/test/catbox" />
+  <remove-project name="platform/test/cts-root" />
+  <remove-project name="platform/test/dittosuite" />
+  <remove-project name="platform/test/mlts/benchmark" />
+  <remove-project name="platform/test/mlts/models" />
+  <remove-project name="platform/test/robolectric-extensions" />
+  <remove-project name="platform/test/suite_harness" />
+  <remove-project name="platform/test/vts" />
+  <remove-project name="platform/test/vts-testcase/hal" />
+  <remove-project name="platform/test/vts-testcase/kernel" />
+  <remove-project name="platform/test/vts-testcase/nbu" />
+  <remove-project name="platform/test/vts-testcase/performance" />
+  <remove-project name="platform/test/vts-testcase/security" />
+  <remove-project name="platform/test/vts-testcase/vndk" />
+
   <project path="device/xiaomi/lavender" remote="pix106"
            name="android_device_xiaomi_lavender" revision="lineage-24.0-dynamic" />
   <project path="device/xiaomi/sdm660-common" remote="pix106"
