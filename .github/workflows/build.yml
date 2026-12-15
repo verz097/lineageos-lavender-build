@@ -68,6 +68,13 @@ jobs:
           df -h / | tail -1
           du -sh ~/android
           test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
+          # Reclaim space: drop .git metadata of every synced project.
+          # Test projects must stay (soong analyzes their bp files), but
+          # their history is dead weight on a 117 GB free runner.
+          echo "=== pruning .git dirs to reclaim disk ==="
+          find ~/android -maxdepth 4 -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true
+          find ~/android -maxdepth 4 -name .git -type f -prune -delete 2>/dev/null || true
+          df -h / | tail -1
 
       - name: Restore ccache
         uses: actions/cache/restore@v4

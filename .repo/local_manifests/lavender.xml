@@ -23,7 +23,10 @@
   <remove-project name="device/google/cuttlefish_vmm" />
   <remove-project name="device/google/trout" />
   <remove-project name="device/google_car" />
-  <remove-project name="platform/cts" />
+  <!-- KEPT on purpose: platform/cts defines cts_defaults / mts-target-sdk-*
+       referenced from packages/modules tests (run 49636442694 failed on
+       "undefined module cts_defaults"). Space is recovered after sync by
+       deleting .git dirs instead (see workflow). -->
   <remove-project name="platform/developers/build" />
   <remove-project name="platform/prebuilts/abi-dumps/ndk" />
   <remove-project name="platform/prebuilts/abi-dumps/platform" />
@@ -34,21 +37,9 @@
   <!-- KEPT on purpose: soong module type csuite_test is registered by
        test/app_compat/csuite (run 49607322484 failed without it in
        frameworks/base Shell tests and art/test). Small projects. -->
-  <remove-project name="platform/test/catbox" />
-  <remove-project name="platform/test/cts-root" />
-  <remove-project name="platform/test/dittosuite" />
-  <remove-project name="platform/test/mlts/benchmark" />
-  <remove-project name="platform/test/mlts/models" />
-  <remove-project name="platform/test/robolectric-extensions" />
-  <remove-project name="platform/test/suite_harness" />
-  <remove-project name="platform/test/vts" />
-  <remove-project name="platform/test/vts-testcase/hal" />
-  <remove-project name="platform/test/vts-testcase/hal-trace" />
-  <remove-project name="platform/test/vts-testcase/kernel" />
-  <remove-project name="platform/test/vts-testcase/nbu" />
-  <remove-project name="platform/test/vts-testcase/performance" />
-  <remove-project name="platform/test/vts-testcase/security" />
-  <remove-project name="platform/test/vts-testcase/vndk" />
+  <!-- test/* and platform/cts KEPT (see note above): soong analyzes every
+       Android.bp regardless of target, missing test modules break it.
+       Suite harness is small; keep it too rather than gamble. -->
 
   <project path="device/xiaomi/lavender" remote="pix106"
            name="android_device_xiaomi_lavender" revision="lineage-22.2-dynamic" />
