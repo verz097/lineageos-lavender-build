@@ -81,10 +81,14 @@ jobs:
         timeout-minutes: 300
         run: |
           cd ~/android
-          ccache -M 5G || true
+          # Only 17 GB free after sync on the free runner: keep ccache tiny
+          # so the build's out/ has room. LOS 22.2 lunch needs the release
+          # codename (ap2a), the old <product>-<variant> form is invalid.
+          ccache -M 1G || true
           source build/envsetup.sh
-          lunch lineage_lavender-userdebug
+          lunch lineage_lavender-ap2a-userdebug
           mka bacon recoveryimage
+          echo "=== disk after build ==="
           df -h / | tail -1
 
       - name: Save ccache
