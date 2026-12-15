@@ -4,7 +4,11 @@
 
   <!-- Trim the stock manifest so a shallow sync fits a free runner (~117 GB).
        Project names verified against LineageOS/android lineage-24.0
-       default.xml (1067 projects) on 2026-12-15. -->
+       default.xml (1067 projects) on 2026-12-15.
+       Deep trim 2026-12-15: previous run still ran out of disk during sync.
+       Only safely-removable projects are listed below (build-critical
+       prebuilts/clang-tools, prebuilts/runtime, sdk/ndk, external/skia,
+       boringssl, icu etc. are intentionally KEPT). -->
   <remove-project name="platform/cts" />
   <remove-project name="platform/developers/build" />
   <remove-project name="device/generic/arm64" />
@@ -43,6 +47,31 @@
   <remove-project name="platform/test/vts-testcase/performance" />
   <remove-project name="platform/test/vts-testcase/security" />
   <remove-project name="platform/test/vts-testcase/vndk" />
+  <!-- deep trim -->
+  <remove-project name="platform/prebuilts/abi-dumps/ndk" />
+  <remove-project name="platform/prebuilts/abi-dumps/platform" />
+  <remove-project name="platform/prebuilts/abi-dumps/vndk" />
+  <remove-project name="kernel/tests" />
+  <remove-project name="LineageOS/android_hardware_google_camera" />
+  <remove-project name="platform/external/arm-trusted-firmware" />
+  <remove-project name="platform/external/armnn" />
+  <remove-project name="platform/external/arm-neon-tests" />
+  <remove-project name="platform/external/accessibility-test-framework" />
+  <remove-project name="platform/external/androidplot" />
+  <remove-project name="platform/external/bsdiff" />
+  <remove-project name="platform/external/cn-cbor" />
+  <remove-project name="platform/external/fec" />
+  <remove-project name="platform/external/giflib" />
+  <remove-project name="platform/external/guava" />
+  <remove-project name="platform/external/hamcrest" />
+  <remove-project name="platform/external/junit" />
+  <remove-project name="platform/external/mockito" />
+  <remove-project name="platform/external/robolectric" />
+  <remove-project name="platform/external/zxing" />
+  <remove-project name="platform/external/elfutils" />
+  <remove-project name="platform/external/linux-kselftest" />
+  <remove-project name="platform/external/rappor" />
+  <remove-project name="platform/tools/test/connectivity" />
 
   <project path="device/xiaomi/lavender" remote="pix106"
            name="android_device_xiaomi_lavender" revision="lineage-24.0-dynamic" />

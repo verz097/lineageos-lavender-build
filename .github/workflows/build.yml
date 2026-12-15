@@ -58,11 +58,13 @@ jobs:
           cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
           for try in 1 2 3; do
             echo "=== sync attempt $try ==="
-            repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast && break
+            repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast && break
+            echo "--- disk after failed sync attempt $try ---"
             df -h / 2>/dev/null | tail -1 || true
             sleep 20
           done
-          repo sync -c --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast
+          repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast
+          echo "=== disk after sync ==="
           df -h / | tail -1
           du -sh ~/android
           test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
