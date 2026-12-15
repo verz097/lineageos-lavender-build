@@ -1,4 +1,4 @@
-name: Build LineageOS 24.0 for lavender
+name: Build LineageOS 22.2 for lavender
 
 on:
   workflow_dispatch:
@@ -50,98 +50,53 @@ jobs:
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Install rclone + fusermount3
+      - name: Init and sync sources
         run: |
-          sudo apt-get install -y fusermount3
-          curl -fsSL https://rclone.org/install.sh | sudo bash
-          rclone version | head -1
-          fusermount3 --version || true
-
-      - name: Mount S3 remote (rclone)
-        env:
-          RCLONE_CONFIG_TEXT: |
-            [remote]
-            type = s3
-            provider = Other
-            env_auth = false
-            access_key_id = ${{ secrets.S3_ACCESS_KEY }}
-            secret_access_key = ${{ secrets.S3_SECRET_KEY }}
-            region = ${{ secrets.S3_REGION }}
-            endpoint = ${{ secrets.S3_ENDPOINT }}
-            force_path_style = true
-        run: |
-          if [ -z "${{ secrets.S3_ACCESS_KEY }}" ] || [ -z "${{ secrets.S3_SECRET_KEY }}" ] || [ -z "${{ secrets.S3_ENDPOINT }}" ]; then
-            echo "::error::S3 secrets are not configured (S3_ACCESS_KEY / S3_SECRET_KEY / S3_ENDPOINT). Add them in repo settings -> Secrets and variables -> Actions."
-            exit 1
-          fi
-          mkdir -p ~/android-remote ~/rclone-cache
-          rclone mount remote:${{ secrets.S3_BUCKET }} ~/android-remote \
-            --vfs-cache-mode full \
-            --vfs-cache-max-size 80G \
-            --cache-dir "$HOME/rclone-cache" \
-            --dir-cache-time 10s \
-            --attr-timeout 10s \
-            --umask 022 \
-            --daemon \
-            --log-file ~/rclone.log --log-level INFO
-          for i in $(seq 1 30); do
-            mountpoint -q ~/android-remote && break
-            sleep 2
-          done
-          mountpoint ~/android-remote || { echo "::error::rclone mount failed"; tail -50 ~/rclone.log; exit 1; }
-          echo "=== mounted ==="
-          df -h ~/android-remote | tail -1
-          df -h / | tail -1
-
-      - name: Init and sync sources (into rclone mount)
-        run: |
-          cd ~/android-remote
-          repo init -u https://github.com/LineageOS/android -b lineage-24.0 --depth=1
+          mkdir -p ~/android && cd ~/android
+          repo init -u https://github.com/LineageOS/android -b lineage-22.2 --depth=1
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
           for try in 1 2 3; do
-            echo "=== sync attempt $try (into S3 mount) ==="
+            echo "=== sync attempt $try ==="
             repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast && break
             echo "--- disk after failed sync attempt $try ---"
-            df -h / ~/android-remote 2>/dev/null | tail -3 || true
+            df -h / 2>/dev/null | tail -1 || true
             sleep 20
           done
           repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast
           echo "=== disk after sync ==="
-          df -h / ~/android-remote | tail -2
-          du -sh ~/android-remote 2>/dev/null || true
-          tail -20 ~/rclone.log || true
+          df -h / | tail -1
+          du -sh ~/android
           test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
 
       - name: Restore ccache
         uses: actions/cache/restore@v4
         with:
           path: ~/.ccache
-          key: ccache-lavender-24.0-${{ hashFiles('.repo/local_manifests/lavender.xml') }}
+          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}
           restore-keys: |
-            ccache-lavender-24.0-
+            ccache-lavender-22.2-
 
-      - name: Build (in rclone mount)
+      - name: Build
         timeout-minutes: 300
         run: |
-          cd ~/android-remote
+          cd ~/android
           ccache -M 5G || true
           source build/envsetup.sh
           lunch lineage_lavender-userdebug
           mka bacon recoveryimage
-          echo "=== disk after build ==="
-          df -h / ~/android-remote | tail -2
+          df -h / | tail -1
 
       - name: Save ccache
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v4
         with:
           path: ~/.ccache
-          key: ccache-lavender-24.0-${{ hashFiles('.repo/local_manifests/lavender.xml') }}-${{ github.run_id }}
+          key: ccache-lavender-22.2-${{ hashFiles('.repo/local_manifests/lavender.xml') }}-${{ github.run_id }}
 
       - name: Prepare outputs
         run: |
-          cd ~/android-remote/out/target/product/lavender
+          cd ~/android/out/target/product/lavender
           ls -lh lineage-*.zip recovery.img
           sha256sum lineage-*.zip recovery.img | tee SHA256SUMS.txt
           mkdir -p ~/outputs
@@ -150,7 +105,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: lineage-24.0-lavender-${{ github.run_id }}
+          name: lineage-22.2-lavender-${{ github.run_id }}
           path: |
             ~/outputs/lineage-*.zip
             ~/outputs/recovery.img
@@ -161,11 +116,11 @@ jobs:
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: lavender-24.0-${{ github.run_id }}
-          name: LineageOS 24.0 for Redmi Note 7 (lavender) ${{ github.run_id }}
+          tag_name: lavender-22.2-${{ github.run_id }}
+          name: LineageOS 22.2 for Redmi Note 7 (lavender) ${{ github.run_id }}
           body: |
-            Unofficial LineageOS 24.0 (Android 17) build for Xiaomi Redmi Note 7 (lavender),
-            built with GitHub Actions from pix106 device trees (lineage-24.0-dynamic).
+            Unofficial LineageOS 22.2 (Android 15) build for Xiaomi Redmi Note 7 (lavender),
+            built with GitHub Actions from pix106 device trees (lineage-22.2-dynamic).
 
             Flash the zip from a custom recovery. Make a backup first.
           files: |

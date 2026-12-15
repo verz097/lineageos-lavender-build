@@ -1,12 +1,18 @@
-# LineageOS 24.0 (Android 17) for Xiaomi Redmi Note 7 (lavender) — GitHub Actions build
+# LineageOS 22.2 (Android 15) for Xiaomi Redmi Note 7 (lavender) — GitHub Actions build
 
-Unofficial LineageOS 24.0 (Android 17) build for the Redmi Note 7 / 7S
+Unofficial LineageOS 22.2 (Android 15) build for the Redmi Note 7 / 7S
 (codename `lavender`, SDM660), compiled entirely on GitHub Actions
 free runners — no local PC required.
 
-## Agreed specification (2026-12-13)
+## Agreed specification (2026-12-13, switched to 22.2 on 2026-12-15)
 
-- **Goal:** first test build of LineageOS on Android 17 for lavender.
+Branch history: the first target was lineage-24.0 (Android 17); three
+runs (49098708215, 49351545529, 49442756553) all died during `repo sync`
+with "No space left on device" — even the deeply trimmed 24.0 tree does
+not fit the ~117 GB free on a free runner. Per user decision we fell
+back to the proven lineage-22.2 (Android 15) trees.
+
+- **Goal:** first test build of LineageOS for lavender on the 22.2 branch.
 - **Expected result:** a flashable `lineage-24.0-*-lavender.zip` plus
   `recovery.img` from the same build, published as workflow artifacts
   and a GitHub Release, with SHA256 sums.
@@ -26,23 +32,24 @@ free runners — no local PC required.
 
 ## Device trees (pix106 forks)
 
-- `device/xiaomi/lavender` — `lineage-24.0-dynamic`
-- `device/xiaomi/sdm660-common` — `17.0-dynamic`
-- `vendor/xiaomi/lavender` + `vendor/xiaomi/sdm660-common` — `17.0`
-- `kernel/xiaomi/sdm660` — `android_kernel_xiaomi_sdm660_southwest-ng` (`main`)
+- `device/xiaomi/lavender` — `lineage-22.2-dynamic`
+- `device/xiaomi/sdm660-common` — `15-dynamic`
+- `vendor/xiaomi/lavender` + `vendor/xiaomi/sdm660-common` — `15`
+- `kernel/xiaomi/sdm660` — `android_kernel_xiaomi_southwest-4.19` (`main`)
 
-(see `.repo/local_manifests/lavender.xml`; the kernel defconfigs
-`vendor/xiaomi/sdm660_defconfig` + `lavender.config` live in that repo —
-verified 2026-12-13. The old `android_kernel_xiaomi_southwest-4.19`
-is intentionally not used for 24.0.)
+(see `.repo/local_manifests/lavender.xml`. For 22.2 the kernel config
+is the full `lavender_defconfig` inside southwest-4.19 — verified
+2026-12-15: `arch/arm64/configs/lavender_defconfig` exists there,
+while southwest-ng uses the defconfig+config-fragment scheme and has
+no such file. The 24.0-style kernel is intentionally not used here.)
 
-Note: LineageOS 24.0 official support does not include lavender
+Note: LineageOS 22.2 official support does not include lavender
 (no sdm660/lavender projects in the default manifest, kernel stays
-4.19) — this is an unofficial, experimental combination.
+4.19) — this is an unofficial build on maintained pix106 trees.
 
 ## Building
 
-Actions → "Build LineageOS 24.0 for lavender" → Run workflow.
+Actions → "Build LineageOS 22.2 for lavender" → Run workflow.
 The resulting zip and `recovery.img` land in the run artifacts and in a
 GitHub Release.
 
