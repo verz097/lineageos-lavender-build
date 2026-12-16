@@ -6,23 +6,10 @@
        LineageOS/android lineage-22.2 default.xml (969 projects) on 2026-12-15.
        Build-critical prebuilts/clang-tools, runtime, sdk/ndk, skia, boringssl
        are intentionally KEPT. -->
-  <remove-project name="LineageOS/android_device_generic_common" />
-  <remove-project name="LineageOS/android_device_generic_goldfish" />
-  <remove-project name="LineageOS/android_device_google_atv" />
-  <remove-project name="LineageOS/android_device_google_contexthub" />
-  <remove-project name="device/generic/arm64" />
-  <remove-project name="device/generic/armv7-a-neon" />
-  <remove-project name="device/generic/art" />
-  <remove-project name="device/generic/car" />
-  <remove-project name="device/generic/goldfish-opengl" />
-  <remove-project name="device/generic/trusty" />
-  <remove-project name="device/generic/x86" />
-  <remove-project name="device/generic/x86_64" />
-  <remove-project name="device/google/cuttlefish" />
-  <remove-project name="device/google/cuttlefish_prebuilts" />
-  <remove-project name="device/google/cuttlefish_vmm" />
-  <remove-project name="device/google/trout" />
-  <remove-project name="device/google_car" />
+  <!-- ALL device/* KEPT: soong analyzes their Android.bp too.
+       Removing cuttlefish/generic trees broke later runs with
+       undefined modules (e.g. cuttlefish_base needed by
+       platform_testing automotive proxy). They are small. -->
   <!-- KEPT on purpose: platform/cts defines cts_defaults / mts-target-sdk-*
        referenced from packages/modules tests (run 49636442694 failed on
        "undefined module cts_defaults"). Space is recovered after sync by
