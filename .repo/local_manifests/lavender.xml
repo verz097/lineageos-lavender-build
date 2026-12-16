@@ -31,7 +31,7 @@
   <project path="device/xiaomi/lavender" remote="pix106"
            name="android_device_xiaomi_lavender" revision="lineage-22.2-dynamic" />
   <project path="device/xiaomi/sdm660-common" remote="pix106"
-           name="android_device_xiaomi_sdm660-common" revision="15-dynamic" />
+           name="android_device_xiaomi_sdm660-common" revision="15-qpr2-dynamic" />
   <project path="vendor/xiaomi/lavender" remote="pix106"
            name="android_vendor_xiaomi_lavender" revision="15" />
   <project path="vendor/xiaomi/sdm660-common" remote="pix106"
