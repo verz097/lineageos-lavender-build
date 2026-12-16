@@ -69,12 +69,22 @@ jobs:
           du -sh ~/android
           test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
           # Reclaim space: drop .git metadata of every synced project.
-          # Test projects must stay (soong analyzes their bp files), but
-          # their history is dead weight on a 117 GB free runner.
+          # Full-depth search: repo stores them under .repo/projects/<path>.git
+          # (depth 5-7), the previous -maxdepth 4 prune freed nothing.
           echo "=== pruning .git dirs to reclaim disk ==="
-          find ~/android -maxdepth 4 -name .git -type d -prune -exec rm -rf {} + 2>/dev/null || true
-          find ~/android -maxdepth 4 -name .git -type f -prune -delete 2>/dev/null || true
           df -h / | tail -1
+          du -sh ~/android/.repo/projects 2>/dev/null || true
+          find ~/android/.repo/projects -name '*.git' -type d -prune -exec rm -rf {} + 2>/dev/null || true
+          # Safety net: any other .git file/dir in the tree (gitfile links)
+          find ~/android -name .git \( -type d -o -type f \) -prune -exec rm -rf {} + 2>/dev/null || true
+          echo "--- disk after prune ---"
+          df -h / | tail -1
+          du -sh ~/android
+          # Fail fast with a clear message if a key project did not sync
+          for d in frameworks/base external/grpc-grpc-java external/jsr305 device/xiaomi/lavender device/xiaomi/sdm660-common kernel/xiaomi/sdm660; do
+            test -d "$d" || { echo "ERROR: missing project after sync: $d"; exit 1; }
+          done
+          echo "key projects present"
 
       - name: Restore ccache
         uses: actions/cache/restore@v4

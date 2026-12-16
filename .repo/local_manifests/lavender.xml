@@ -2,31 +2,13 @@
 <manifest>
   <remote name="pix106" fetch="https://github.com/pix106" />
 
-  <!-- Trim for free runner (~117 GB free). Names verified against
-       LineageOS/android lineage-22.2 default.xml (969 projects) on 2026-12-15.
-       Build-critical prebuilts/clang-tools, runtime, sdk/ndk, skia, boringssl
-       are intentionally KEPT. -->
-  <!-- ALL device/* KEPT: soong analyzes their Android.bp too.
-       Removing cuttlefish/generic trees broke later runs with
-       undefined modules (e.g. cuttlefish_base needed by
-       platform_testing automotive proxy). They are small. -->
-  <!-- KEPT on purpose: platform/cts defines cts_defaults / mts-target-sdk-*
-       referenced from packages/modules tests (run 49636442694 failed on
-       "undefined module cts_defaults"). Space is recovered after sync by
-       deleting .git dirs instead (see workflow). -->
-  <remove-project name="platform/developers/build" />
-  <remove-project name="platform/prebuilts/abi-dumps/ndk" />
-  <remove-project name="platform/prebuilts/abi-dumps/platform" />
-  <remove-project name="platform/prebuilts/abi-dumps/vndk" />
-  <remove-project name="platform/prebuilts/android-emulator" />
-  <remove-project name="platform/prebuilts/asuite" />
-  <remove-project name="platform/sdk" />
-  <!-- KEPT on purpose: soong module type csuite_test is registered by
-       test/app_compat/csuite (run 49607322484 failed without it in
-       frameworks/base Shell tests and art/test). Small projects. -->
-  <!-- test/* and platform/cts KEPT (see note above): soong analyzes every
-       Android.bp regardless of target, missing test modules break it.
-       Suite harness is small; keep it too rather than gamble. -->
+  <!-- FULL stock manifest on purpose. Previous trims kept breaking soong:
+       it analyzes every Android.bp in the tree, and removed projects
+       define modules referenced from elsewhere (csuite_test, cts_defaults,
+       cuttlefish_base, annotations...). Disk is reclaimed after sync by
+       pruning .git dirs on the runner (see workflow), not by removing
+       projects. Verified against LineageOS/android lineage-22.2
+       default.xml (969 projects) on 2026-12-17. -->
 
   <project path="device/xiaomi/lavender" remote="pix106"
            name="android_device_xiaomi_lavender" revision="lineage-22.2-dynamic" />
