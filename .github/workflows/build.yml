@@ -50,41 +50,71 @@ jobs:
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Init and sync sources
+      - name: Install rclone + fusermount3
         run: |
-          mkdir -p ~/android && cd ~/android
+          sudo apt-get install -y fusermount3
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          rclone version | head -1
+          fusermount3 --version || true
+
+      - name: Mount S3 remote (rclone)
+        env:
+          RCLONE_CONFIG_TEXT: |
+            [remote]
+            type = s3
+            provider = Other
+            env_auth = false
+            access_key_id = ${{ secrets.S3_ACCESS_KEY }}
+            secret_access_key = ${{ secrets.S3_SECRET_KEY }}
+            region = ${{ secrets.S3_REGION }}
+            endpoint = ${{ secrets.S3_ENDPOINT }}
+            force_path_style = true
+        run: |
+          if [ -z "${{ secrets.S3_ACCESS_KEY }}" ] || [ -z "${{ secrets.S3_SECRET_KEY }}" ] || [ -z "${{ secrets.S3_ENDPOINT }}" ] || [ -z "${{ secrets.S3_BUCKET }}" ]; then
+            echo "::error::S3 secrets are not configured (S3_ACCESS_KEY / S3_SECRET_KEY / S3_REGION / S3_ENDPOINT / S3_BUCKET). Add them in repo settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          mkdir -p ~/android-remote ~/rclone-cache
+          rclone mount remote:${{ secrets.S3_BUCKET }} ~/android-remote \
+            --vfs-cache-mode full \
+            --vfs-cache-max-size 80G \
+            --cache-dir "$HOME/rclone-cache" \
+            --dir-cache-time 10s \
+            --attr-timeout 10s \
+            --umask 022 \
+            --daemon \
+            --log-file ~/rclone.log --log-level INFO
+          for i in $(seq 1 30); do
+            mountpoint -q ~/android-remote && break
+            sleep 2
+          done
+          mountpoint ~/android-remote || { echo "::error::rclone mount failed"; tail -50 ~/rclone.log; exit 1; }
+          echo "=== mounted ==="
+          df -h ~/android-remote | tail -1
+          df -h / | tail -1
+
+      - name: Init and sync sources (into rclone mount)
+        run: |
+          cd ~/android-remote
           repo init -u https://github.com/LineageOS/android -b lineage-22.2 --depth=1
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/.repo/local_manifests/lavender.xml" .repo/local_manifests/
           for try in 1 2 3; do
-            echo "=== sync attempt $try ==="
+            echo "=== sync attempt $try (into S3 mount, full manifest) ==="
             repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast && break
             echo "--- disk after failed sync attempt $try ---"
-            df -h / 2>/dev/null | tail -1 || true
+            df -h / ~/android-remote 2>/dev/null | tail -3 || true
             sleep 20
           done
           repo sync -c --detach --no-tags --no-clone-bundle -j"$(nproc)" --force-sync --fail-fast
           echo "=== disk after sync ==="
-          df -h / | tail -1
-          du -sh ~/android
+          df -h / ~/android-remote | tail -2
           test -d frameworks/base || { echo "ERROR: frameworks/base missing after sync"; exit 1; }
-          # Reclaim space: drop .git metadata of every synced project.
-          # Full-depth search: repo stores them under .repo/projects/<path>.git
-          # (depth 5-7), the previous -maxdepth 4 prune freed nothing.
-          echo "=== pruning .git dirs to reclaim disk ==="
-          df -h / | tail -1
-          du -sh ~/android/.repo/projects 2>/dev/null || true
-          find ~/android/.repo/projects -name '*.git' -type d -prune -exec rm -rf {} + 2>/dev/null || true
-          # Safety net: any other .git file/dir in the tree (gitfile links)
-          find ~/android -name .git \( -type d -o -type f \) -prune -exec rm -rf {} + 2>/dev/null || true
-          echo "--- disk after prune ---"
-          df -h / | tail -1
-          du -sh ~/android
-          # Fail fast with a clear message if a key project did not sync
           for d in frameworks/base external/grpc-grpc-java external/jsr305 device/xiaomi/lavender device/xiaomi/sdm660-common kernel/xiaomi/sdm660; do
             test -d "$d" || { echo "ERROR: missing project after sync: $d"; exit 1; }
           done
           echo "key projects present"
+          tail -20 ~/rclone.log || true
 
       - name: Restore ccache
         uses: actions/cache/restore@v4
@@ -94,19 +124,18 @@ jobs:
           restore-keys: |
             ccache-lavender-22.2-
 
-      - name: Build
+      - name: Build (in rclone mount)
         timeout-minutes: 300
         run: |
-          cd ~/android
-          # Only 17 GB free after sync on the free runner: keep ccache tiny
-          # so the build's out/ has room. LOS 22.2 lunch needs the release
-          # codename (ap2a), the old <product>-<variant> form is invalid.
-          ccache -M 1G || true
+          cd ~/android-remote
+          # Sources + out/ live in the S3 bucket; local disk only holds the
+          # rclone VFS cache. LOS 22.2 lunch needs the release codename (ap2a).
+          ccache -M 5G || true
           source build/envsetup.sh
           lunch lineage_lavender-ap2a-userdebug
           mka bacon recoveryimage
           echo "=== disk after build ==="
-          df -h / | tail -1
+          df -h / ~/android-remote | tail -2
 
       - name: Save ccache
         if: ${{ !cancelled() }}
@@ -117,7 +146,7 @@ jobs:
 
       - name: Prepare outputs
         run: |
-          cd ~/android/out/target/product/lavender
+          cd ~/android-remote/out/target/product/lavender
           ls -lh lineage-*.zip recovery.img
           sha256sum lineage-*.zip recovery.img | tee SHA256SUMS.txt
           mkdir -p ~/outputs
