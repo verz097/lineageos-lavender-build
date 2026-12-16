@@ -52,7 +52,7 @@ jobs:
 
       - name: Install rclone + fusermount3
         run: |
-          sudo apt-get install -y fusermount3
+          sudo apt-get install -y fuse3
           curl -fsSL https://rclone.org/install.sh | sudo bash
           rclone version | head -1
           fusermount3 --version || true
